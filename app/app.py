@@ -7,7 +7,7 @@ from huggingface_hub import hf_hub_download
 from PIL import Image
 
 # ==========================================
-# 6. PAGE CONFIGURATION
+# 1. PAGE CONFIGURATION
 # ==========================================
 
 st.set_page_config(
@@ -17,9 +17,8 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-
 # ==========================================
-# 1. PROJECT PATHS
+# 2. PROJECT PATHS
 # ==========================================
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -31,7 +30,7 @@ MODEL_FILENAME = "closet_genius_model.keras"
 sys.path.insert(0, APP_DIR)
 
 # ==========================================
-# 2. IMPORT PROJECT MODULES
+# 3. IMPORT PROJECT MODULES
 # ==========================================
 
 from database.db import initialize_db, get_all_items_as_dicts
@@ -45,33 +44,60 @@ from model.recommendations import (
 from wardrobe import add_wardrobe_item
 
 # ==========================================
-# 3. LOAD TRAINED MODEL
+# 4. LOAD TRAINED MODEL
 # ==========================================
 
 @st.cache_resource
 def load_trained_model():
+
+    print("STEP 1: Starting model download...", flush=True)
+
     model_path = hf_hub_download(
         repo_id=MODEL_REPO_ID,
         filename=MODEL_FILENAME,
         repo_type="model"
     )
-    return tf.keras.models.load_model(model_path)
 
-model = load_trained_model()
+    print(
+        f"STEP 2: Model downloaded successfully: {model_path}",
+        flush=True
+    )
+
+    print("STEP 3: Loading model with TensorFlow...", flush=True)
+
+    loaded_model = tf.keras.models.load_model(model_path)
+
+    print("STEP 4: Model loaded successfully!", flush=True)
+
+    return loaded_model
+
+
+try:
+
+    with st.spinner("Loading Closet Genius AI Model... Please wait."):
+
+        model = load_trained_model()
+
+except Exception as error:
+
+    st.error("Failed to load the AI model.")
+    st.exception(error)
+
+    st.stop()
 
 # ==========================================
-# 4. INITIALIZE DATABASE
+# 5. INITIALIZE DATABASE
 # ==========================================
 
 initialize_db()
 
 # ==========================================
-# 5. LOAD WARDROBE DATA
+# 6. LOAD WARDROBE DATA
 # ==========================================
 
 def load_wardrobe():
-    return get_all_items_as_dicts()
 
+    return get_all_items_as_dicts()
 
 # ==========================================
 # 7. CUSTOM CSS
@@ -163,14 +189,17 @@ if page == "My Wardrobe":
         if st.button("Add to My Wardrobe"):
 
             try:
+
                 with st.spinner("Processing your clothing item..."):
 
                     add_wardrobe_item(uploaded_image, model)
 
                 st.success("Item added successfully!")
+
                 st.rerun()
 
             except Exception as error:
+
                 st.error(f"Could not add item: {error}")
 
     st.divider()
@@ -180,9 +209,13 @@ if page == "My Wardrobe":
     wardrobe_items = load_wardrobe()
 
     if not wardrobe_items:
-        st.info("Your wardrobe is empty. Add your first clothing item.")
+
+        st.info(
+            "Your wardrobe is empty. Add your first clothing item."
+        )
 
     else:
+
         st.write(f"Total Items: {len(wardrobe_items)}")
 
         cols = st.columns(4)
@@ -196,8 +229,14 @@ if page == "My Wardrobe":
                     image_path = item["image_path"]
 
                     if os.path.exists(image_path):
-                        st.image(image_path, width="stretch")
+
+                        st.image(
+                            image_path,
+                            width="stretch"
+                        )
+
                     else:
+
                         st.warning("Image not found")
 
                     st.markdown(f"**{item['category']}**")
@@ -217,12 +256,16 @@ if page == "My Wardrobe":
 elif page == "Create an Outfit":
 
     st.title("Create an Outfit")
+
     st.write("Choose one item and select your occasion.")
 
     wardrobe_items = load_wardrobe()
 
     if not wardrobe_items:
-        st.warning("Your wardrobe is empty. Add items first.")
+
+        st.warning(
+            "Your wardrobe is empty. Add items first."
+        )
 
     else:
 
@@ -270,10 +313,14 @@ elif page == "Create an Outfit":
             )
 
             st.session_state["recommendations"] = recommendations
+
             st.session_state["selected_item_id"] = selected_item_id
+
             st.session_state["selected_occasion"] = selected_occasion
 
-            st.success("Your outfit recommendations are ready!")
+            st.success(
+                "Your outfit recommendations are ready!"
+            )
 
 # ==========================================
 # 11. YOUR RECOMMENDATIONS PAGE
@@ -282,7 +329,10 @@ elif page == "Create an Outfit":
 elif page == "Your Recommendations":
 
     st.title("Your Recommendations")
-    st.write("Here are your personalized outfit combinations.")
+
+    st.write(
+        "Here are your personalized outfit combinations."
+    )
 
     if "recommendations" not in st.session_state:
 
@@ -294,9 +344,12 @@ elif page == "Your Recommendations":
     else:
 
         recommendations = st.session_state["recommendations"]
+
         selected_occasion = st.session_state["selected_occasion"]
 
-        st.markdown(f"**Occasion:** {selected_occasion}")
+        st.markdown(
+            f"**Occasion:** {selected_occasion}"
+        )
 
         if not recommendations:
 
@@ -311,12 +364,15 @@ elif page == "Your Recommendations":
             )
 
             for index, recommendation in enumerate(
-                recommendations, start=1
+                recommendations,
+                start=1
             ):
 
                 st.markdown("---")
 
-                st.subheader(f"Outfit Recommendation {index}")
+                st.subheader(
+                    f"Outfit Recommendation {index}"
+                )
 
                 score = recommendation["final_score"] * 100
 
@@ -336,17 +392,26 @@ elif page == "Your Recommendations":
                         image_path = item["image_path"]
 
                         if os.path.exists(image_path):
+
                             st.image(
                                 image_path,
                                 width="stretch"
                             )
+
                         else:
+
                             st.warning("Image not found")
 
-                        st.markdown(f"**{item['category']}**")
+                        st.markdown(
+                            f"**{item['category']}**"
+                        )
 
-                        st.caption(item["dominant_color"])
+                        st.caption(
+                            item["dominant_color"]
+                        )
 
-                        st.code(item["color_hex"])
+                        st.code(
+                            item["color_hex"]
+                        )
 
                 st.write("")
