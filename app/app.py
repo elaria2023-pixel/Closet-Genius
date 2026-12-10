@@ -10,7 +10,7 @@ from huggingface_hub import hf_hub_download
 # ==========================================
 
 st.set_page_config(
-    page_title="Closet Genius | Personal Stylist",
+    page_title="Closet Genius | Your Personal Stylist",
     page_icon="👗",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -21,7 +21,26 @@ st.set_page_config(
 # ==========================================
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-WARDROBE_DIR = os.path.join(APP_DIR, "wardrobe_images")
+
+WARDROBE_DIR = os.path.join(
+    APP_DIR,
+    "wardrobe_images"
+)
+
+ASSETS_DIR = os.path.join(
+    APP_DIR,
+    "assets"
+)
+
+LOGO_PATH = os.path.join(
+    ASSETS_DIR,
+    "closet_genius_logo_concept.png"
+)
+
+HERO_IMAGE_PATH = os.path.join(
+    ASSETS_DIR,
+    "closet_genius_hero_photo_concept.jpg"
+)
 
 MODEL_REPO_ID = "Elaria-Shenoda18/closet-genius-model"
 MODEL_FILENAME = "closet_genius_model.keras"
@@ -32,9 +51,13 @@ sys.path.insert(0, APP_DIR)
 # 3. IMPORT PROJECT MODULES
 # ==========================================
 
-from database.db import initialize_db, get_all_items_as_dicts
+from database.db import (
+    initialize_db,
+    get_all_items_as_dicts
+)
 
 from model.predict import predict_category
+
 from model.recommendations import (
     OCCASIONS,
     get_top_recommendations
@@ -49,22 +72,33 @@ from wardrobe import add_wardrobe_item
 @st.cache_resource
 def load_trained_model():
 
+    print("Loading Closet Genius model...", flush=True)
+
     model_path = hf_hub_download(
         repo_id=MODEL_REPO_ID,
         filename=MODEL_FILENAME,
         repo_type="model"
     )
 
-    return tf.keras.models.load_model(model_path)
+    loaded_model = tf.keras.models.load_model(model_path)
+
+    print("Model loaded successfully!", flush=True)
+
+    return loaded_model
 
 
 try:
-    with st.spinner("Preparing your personal stylist..."):
+
+    with st.spinner("Preparing your personal AI stylist..."):
+
         model = load_trained_model()
 
 except Exception as error:
+
     st.error("Unable to load the AI model.")
+
     st.exception(error)
+
     st.stop()
 
 # ==========================================
@@ -75,26 +109,29 @@ initialize_db()
 
 
 def load_wardrobe():
+
     return get_all_items_as_dicts()
 
 
 # ==========================================
-# 6. CUSTOM DESIGN
+# 6. CUSTOM CSS - VISUAL IDENTITY
 # ==========================================
 
 st.markdown("""
 <style>
 
-/* Main application */
+/* =====================================
+   MAIN APPLICATION
+===================================== */
 
 .stApp {
-    background: #F8F3EA;
+    background-color: #F8F3EA;
     color: #343B46;
     font-family: 'Segoe UI', sans-serif;
 }
 
 [data-testid="stAppViewContainer"] {
-    background: #F8F3EA;
+    background-color: #F8F3EA;
 }
 
 [data-testid="stHeader"] {
@@ -102,7 +139,7 @@ st.markdown("""
 }
 
 [data-testid="stMain"] {
-    background: #F8F3EA;
+    background-color: #F8F3EA;
 }
 
 .block-container {
@@ -111,10 +148,12 @@ st.markdown("""
     padding-bottom: 4rem;
 }
 
-/* Sidebar */
+/* =====================================
+   SIDEBAR
+===================================== */
 
 [data-testid="stSidebar"] {
-    background: #F0E8DC;
+    background-color: #F0E8DC;
     border-right: 1px solid #E6DCCE;
 }
 
@@ -124,7 +163,7 @@ st.markdown("""
 
 [data-testid="stSidebar"] h1 {
     color: #343B46;
-    font-size: 1.65rem;
+    font-size: 1.6rem;
     font-weight: 750;
 }
 
@@ -137,7 +176,9 @@ st.markdown("""
     font-weight: 550;
 }
 
-/* Typography */
+/* =====================================
+   TYPOGRAPHY
+===================================== */
 
 h1, h2, h3 {
     color: #343B46 !important;
@@ -161,14 +202,26 @@ h3 {
     font-weight: 650 !important;
 }
 
-/* Hero sections */
+/* =====================================
+   HERO SECTION
+===================================== */
 
 .hero {
-    background: linear-gradient(120deg, #F0E5D9, #E8EDE4);
+    background: linear-gradient(
+        120deg,
+        #F0E5D9,
+        #E8EDE4
+    );
+
     padding: 2.2rem 2.4rem;
     border-radius: 22px;
-    margin-bottom: 2rem;
+    margin-bottom: 1rem;
     border: 1px solid #E8DED1;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 270px;
 }
 
 .hero-label {
@@ -194,7 +247,9 @@ h3 {
     line-height: 1.7;
 }
 
-/* Section titles */
+/* =====================================
+   SECTION TITLES
+===================================== */
 
 .section-heading {
     color: #343B46;
@@ -204,10 +259,12 @@ h3 {
     margin-bottom: 1rem;
 }
 
-/* Cards */
+/* =====================================
+   CARDS
+===================================== */
 
 [data-testid="stVerticalBlockBorderWrapper"] {
-    background: #FFFCF7;
+    background-color: #FFFCF7;
     border: 1px solid #E9E0D5 !important;
     border-radius: 18px !important;
     padding: 8px;
@@ -218,10 +275,12 @@ h3 {
     object-fit: contain;
 }
 
-/* Buttons */
+/* =====================================
+   BUTTONS
+===================================== */
 
 .stButton > button {
-    background: #788579;
+    background-color: #788579;
     color: white;
     border: none;
     border-radius: 12px;
@@ -231,16 +290,18 @@ h3 {
 }
 
 .stButton > button:hover {
-    background: #657567;
+    background-color: #657567;
     color: white;
     border: none;
     transform: translateY(-2px);
 }
 
-/* File uploader */
+/* =====================================
+   FILE UPLOADER
+===================================== */
 
 [data-testid="stFileUploader"] {
-    background: #FFFCF7;
+    background-color: #FFFCF7;
     border: 1.5px dashed #B9AA98;
     border-radius: 16px;
     padding: 16px;
@@ -250,24 +311,30 @@ h3 {
     background: transparent;
 }
 
-/* Select boxes */
+/* =====================================
+   SELECT BOXES
+===================================== */
 
 [data-baseweb="select"] > div {
-    background: #FFFCF7;
+    background-color: #FFFCF7;
     border-color: #DED4C8;
     border-radius: 11px;
 }
 
-/* Radio buttons */
+/* =====================================
+   RADIO BUTTONS
+===================================== */
 
 [data-testid="stRadio"] label {
     color: #343B46 !important;
 }
 
-/* Metrics */
+/* =====================================
+   METRICS
+===================================== */
 
 [data-testid="stMetric"] {
-    background: #E9EFE7;
+    background-color: #E9EFE7;
     padding: 15px;
     border-radius: 14px;
     border: 1px solid #DCE5D9;
@@ -282,39 +349,35 @@ h3 {
     font-weight: 750;
 }
 
-/* Alerts */
+/* =====================================
+   ALERTS
+===================================== */
 
 [data-testid="stAlert"] {
     border-radius: 13px;
 }
 
-/* Dividers */
+/* =====================================
+   DIVIDERS
+===================================== */
 
 hr {
     border-color: #E6DCCE;
 }
 
-/* Code / HEX color */
-
-.stCode {
-    border-radius: 9px;
-}
-
-/* Hide Streamlit footer */
-
-footer {
-    visibility: hidden;
-}
-
-/* Responsive */
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
 
 @media (max-width: 768px) {
+
     .block-container {
         padding-top: 1.2rem;
     }
 
     .hero {
         padding: 1.5rem;
+        min-height: 200px;
     }
 
     .hero-title {
@@ -324,6 +387,11 @@ footer {
     h1 {
         font-size: 2rem !important;
     }
+
+}
+
+footer {
+    visibility: hidden;
 }
 
 </style>
@@ -336,13 +404,39 @@ footer {
 
 def page_hero(label, title, description):
 
-    st.markdown(f"""
-    <div class="hero">
-        <div class="hero-label">{label}</div>
-        <div class="hero-title">{title}</div>
-        <div class="hero-description">{description}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    col1, col2 = st.columns(
+        [1.5, 1],
+        vertical_alignment="center"
+    )
+
+    with col1:
+
+        st.markdown(f"""
+        <div class="hero">
+            <div class="hero-label">{label}</div>
+
+            <div class="hero-title">
+                {title}
+            </div>
+
+            <div class="hero-description">
+                {description}
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    with col2:
+
+        if os.path.exists(HERO_IMAGE_PATH):
+
+            st.image(
+                HERO_IMAGE_PATH,
+                use_container_width=True
+            )
+
+        else:
+
+            st.info("Add the hero image to the assets folder.")
 
 
 def section_title(title):
@@ -359,12 +453,16 @@ def section_title(title):
 
 with st.sidebar:
 
-    st.markdown(
-        "<div style='font-size:42px;'>👗</div>",
-        unsafe_allow_html=True
-    )
+    if os.path.exists(LOGO_PATH):
 
-    st.title("Closet Genius")
+        st.image(
+            LOGO_PATH,
+            width=180
+        )
+
+    else:
+
+        st.title("Closet Genius")
 
     st.caption("YOUR PERSONAL STYLE ASSISTANT")
 
@@ -382,7 +480,9 @@ with st.sidebar:
 
     st.markdown("---")
 
-    st.caption("Your wardrobe. Your style. Your choice.")
+    st.caption(
+        "Your wardrobe. Your style. Your choice."
+    )
 
 
 # ==========================================
@@ -412,6 +512,7 @@ if page == "My Wardrobe":
             col1, col2 = st.columns([1, 2])
 
             with col1:
+
                 st.image(
                     uploaded_image,
                     caption="Your clothing item",
@@ -423,8 +524,8 @@ if page == "My Wardrobe":
                 st.markdown("### Ready to add?")
 
                 st.write(
-                    "Your AI stylist will identify the clothing category "
-                    "and dominant color."
+                    "Your AI stylist will identify the clothing "
+                    "category and dominant color."
                 )
 
                 if st.button(
@@ -434,17 +535,26 @@ if page == "My Wardrobe":
 
                     try:
 
-                        with st.spinner("Analyzing your clothing item..."):
+                        with st.spinner(
+                            "Analyzing your clothing item..."
+                        ):
 
-                            add_wardrobe_item(uploaded_image, model)
+                            add_wardrobe_item(
+                                uploaded_image,
+                                model
+                            )
 
-                        st.success("Your item has been added successfully!")
+                        st.success(
+                            "Your item has been added successfully!"
+                        )
 
                         st.rerun()
 
                     except Exception as error:
 
-                        st.error(f"Could not add item: {error}")
+                        st.error(
+                            f"Could not add item: {error}"
+                        )
 
     st.markdown("---")
 
@@ -456,18 +566,19 @@ if page == "My Wardrobe":
 
         with st.container(border=True):
 
-            st.markdown(
-                "<div style='text-align:center; padding:25px;'>"
-                "<div style='font-size:48px;'>🧥</div>"
-                "<h3>Your wardrobe is waiting!</h3>"
-                "<p>Add your first clothing item to get started.</p>"
-                "</div>",
-                unsafe_allow_html=True
-            )
+            st.markdown("""
+            <div style="text-align:center; padding:25px;">
+                <div style="font-size:48px;">🧥</div>
+                <h3>Your wardrobe is waiting!</h3>
+                <p>Add your first clothing item to get started.</p>
+            </div>
+            """, unsafe_allow_html=True)
 
     else:
 
-        st.caption(f"{len(wardrobe_items)} clothing items in your wardrobe")
+        st.caption(
+            f"{len(wardrobe_items)} clothing items in your wardrobe"
+        )
 
         cols = st.columns(4)
 
@@ -490,13 +601,21 @@ if page == "My Wardrobe":
 
                         st.warning("Image not found")
 
-                    st.markdown(f"### {item['category']}")
+                    st.markdown(
+                        f"### {item['category']}"
+                    )
 
-                    st.caption(f"Item ID: {item['id']}")
+                    st.caption(
+                        f"Item ID: {item['id']}"
+                    )
 
-                    st.write(f"**{item['dominant_color']}**")
+                    st.write(
+                        f"**{item['dominant_color']}**"
+                    )
 
-                    st.code(item["color_hex"])
+                    st.code(
+                        item["color_hex"]
+                    )
 
 
 # ==========================================
@@ -515,14 +634,19 @@ elif page == "Create an Outfit":
 
     if not wardrobe_items:
 
-        st.warning("Your wardrobe is empty. Add clothing items first.")
+        st.warning(
+            "Your wardrobe is empty. Add clothing items first."
+        )
 
     else:
 
-        section_title("01 — Choose Your Clothing Item")
+        section_title(
+            "01 — Choose Your Clothing Item"
+        )
 
         item_options = {
-            f"{item['category']} - {item['dominant_color']} (ID: {item['id']})": item["id"]
+            f"{item['category']} - {item['dominant_color']} "
+            f"(ID: {item['id']})": item["id"]
             for item in wardrobe_items
         }
 
@@ -531,7 +655,9 @@ elif page == "Create an Outfit":
             options=list(item_options.keys())
         )
 
-        selected_item_id = item_options[selected_item_label]
+        selected_item_id = item_options[
+            selected_item_label
+        ]
 
         selected_item = next(
             item for item in wardrobe_items
@@ -544,7 +670,9 @@ elif page == "Create an Outfit":
 
             with col1:
 
-                if os.path.exists(selected_item["image_path"]):
+                if os.path.exists(
+                    selected_item["image_path"]
+                ):
 
                     st.image(
                         selected_item["image_path"],
@@ -555,17 +683,25 @@ elif page == "Create an Outfit":
 
                 st.markdown("### Your selected piece")
 
-                st.markdown(f"**Category:** {selected_item['category']}")
-
                 st.markdown(
-                    f"**Dominant Color:** {selected_item['dominant_color']}"
+                    f"**Category:** {selected_item['category']}"
                 )
 
-                st.markdown(f"**Color Code:** `{selected_item['color_hex']}`")
+                st.markdown(
+                    f"**Dominant Color:** "
+                    f"{selected_item['dominant_color']}"
+                )
+
+                st.markdown(
+                    f"**Color Code:** "
+                    f"`{selected_item['color_hex']}`"
+                )
 
         st.markdown("")
 
-        section_title("02 — Choose Your Occasion")
+        section_title(
+            "02 — Choose Your Occasion"
+        )
 
         selected_occasion = st.selectbox(
             "Where are you going?",
@@ -579,7 +715,9 @@ elif page == "Create an Outfit":
             use_container_width=True
         ):
 
-            with st.spinner("Your AI stylist is creating outfit combinations..."):
+            with st.spinner(
+                "Your AI stylist is creating outfit combinations..."
+            ):
 
                 recommendations = get_top_recommendations(
                     wardrobe_items,
@@ -593,9 +731,13 @@ elif page == "Create an Outfit":
 
                 st.session_state["selected_occasion"] = selected_occasion
 
-            st.success("Your outfit recommendations are ready!")
+            st.success(
+                "Your outfit recommendations are ready!"
+            )
 
-            st.info("Open Your Recommendations to see your outfits.")
+            st.info(
+                "Open Your Recommendations to see your outfits."
+            )
 
 
 # ==========================================
@@ -621,7 +763,9 @@ elif page == "Your Recommendations":
 
         recommendations = st.session_state["recommendations"]
 
-        selected_occasion = st.session_state["selected_occasion"]
+        selected_occasion = st.session_state[
+            "selected_occasion"
+        ]
 
         st.markdown(
             f"**Occasion:** {selected_occasion}"
@@ -635,7 +779,9 @@ elif page == "Your Recommendations":
 
         else:
 
-            section_title("Your Outfit Combinations")
+            section_title(
+                "Your Outfit Combinations"
+            )
 
             st.caption(
                 f"{len(recommendations)} personalized outfit recommendations"
@@ -646,13 +792,17 @@ elif page == "Your Recommendations":
                 start=1
             ):
 
-                score = recommendation["final_score"] * 100
+                score = (
+                    recommendation["final_score"] * 100
+                )
 
                 st.markdown("")
 
                 with st.container(border=True):
 
-                    header_col, score_col = st.columns([3, 1])
+                    header_col, score_col = st.columns(
+                        [3, 1]
+                    )
 
                     with header_col:
 
@@ -673,9 +823,14 @@ elif page == "Your Recommendations":
 
                     outfit_items = recommendation["items"]
 
-                    columns = st.columns(len(outfit_items))
+                    columns = st.columns(
+                        len(outfit_items)
+                    )
 
-                    for col, item in zip(columns, outfit_items):
+                    for col, item in zip(
+                        columns,
+                        outfit_items
+                    ):
 
                         with col:
 
