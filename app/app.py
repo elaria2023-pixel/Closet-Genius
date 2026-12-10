@@ -4,14 +4,13 @@ import sys
 import streamlit as st
 import tensorflow as tf
 from huggingface_hub import hf_hub_download
-from PIL import Image
 
 # ==========================================
 # 1. PAGE CONFIGURATION
 # ==========================================
 
 st.set_page_config(
-    page_title="Closet Genius",
+    page_title="Closet Genius | Personal Stylist",
     page_icon="👗",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -50,128 +49,341 @@ from wardrobe import add_wardrobe_item
 @st.cache_resource
 def load_trained_model():
 
-    print("STEP 1: Starting model download...", flush=True)
-
     model_path = hf_hub_download(
         repo_id=MODEL_REPO_ID,
         filename=MODEL_FILENAME,
         repo_type="model"
     )
 
-    print(
-        f"STEP 2: Model downloaded successfully: {model_path}",
-        flush=True
-    )
-
-    print("STEP 3: Loading model with TensorFlow...", flush=True)
-
-    loaded_model = tf.keras.models.load_model(model_path)
-
-    print("STEP 4: Model loaded successfully!", flush=True)
-
-    return loaded_model
+    return tf.keras.models.load_model(model_path)
 
 
 try:
-
-    with st.spinner("Loading Closet Genius AI Model... Please wait."):
-
+    with st.spinner("Preparing your personal stylist..."):
         model = load_trained_model()
 
 except Exception as error:
-
-    st.error("Failed to load the AI model.")
+    st.error("Unable to load the AI model.")
     st.exception(error)
-
     st.stop()
 
 # ==========================================
 # 5. INITIALIZE DATABASE
 # ==========================================
 
-# ==========================================
-# 5. INITIALIZE DATABASE
-# ==========================================
-
-print("STEP 5: Initializing database...", flush=True)
-
 initialize_db()
 
-print("STEP 6: Database initialized successfully!", flush=True)
-
-print("STEP 7: Starting Streamlit interface...", flush=True)
-
-# ==========================================
-# 6. LOAD WARDROBE DATA
-# ==========================================
 
 def load_wardrobe():
-
     return get_all_items_as_dicts()
 
+
 # ==========================================
-# 7. CUSTOM CSS
+# 6. CUSTOM DESIGN
 # ==========================================
 
 st.markdown("""
 <style>
 
+/* Main application */
+
 .stApp {
-    background-color: #252B35;
-    color: #F5F0E8;
+    background: #F8F3EA;
+    color: #343B46;
+    font-family: 'Segoe UI', sans-serif;
 }
+
+[data-testid="stAppViewContainer"] {
+    background: #F8F3EA;
+}
+
+[data-testid="stHeader"] {
+    background: rgba(248, 243, 234, 0.95);
+}
+
+[data-testid="stMain"] {
+    background: #F8F3EA;
+}
+
+.block-container {
+    max-width: 1250px;
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+}
+
+/* Sidebar */
 
 [data-testid="stSidebar"] {
-    background-color: #1D232C;
+    background: #F0E8DC;
+    border-right: 1px solid #E6DCCE;
 }
+
+[data-testid="stSidebar"] > div:first-child {
+    padding-top: 2rem;
+}
+
+[data-testid="stSidebar"] h1 {
+    color: #343B46;
+    font-size: 1.65rem;
+    font-weight: 750;
+}
+
+[data-testid="stSidebar"] p {
+    color: #77766E;
+}
+
+[data-testid="stSidebar"] label {
+    color: #343B46 !important;
+    font-weight: 550;
+}
+
+/* Typography */
 
 h1, h2, h3 {
-    color: #F5F0E8;
+    color: #343B46 !important;
+    letter-spacing: -0.5px;
 }
 
-p, label {
-    color: #F5F0E8;
+p, label, li {
+    color: #666B68;
 }
+
+h1 {
+    font-size: 2.5rem !important;
+    font-weight: 750 !important;
+}
+
+h2 {
+    font-weight: 700 !important;
+}
+
+h3 {
+    font-weight: 650 !important;
+}
+
+/* Hero sections */
+
+.hero {
+    background: linear-gradient(120deg, #F0E5D9, #E8EDE4);
+    padding: 2.2rem 2.4rem;
+    border-radius: 22px;
+    margin-bottom: 2rem;
+    border: 1px solid #E8DED1;
+}
+
+.hero-label {
+    color: #788579;
+    font-size: 0.78rem;
+    font-weight: 750;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.hero-title {
+    color: #343B46;
+    font-size: 2.35rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 12px;
+}
+
+.hero-description {
+    color: #73766F;
+    font-size: 1rem;
+    line-height: 1.7;
+}
+
+/* Section titles */
+
+.section-heading {
+    color: #343B46;
+    font-size: 1.35rem;
+    font-weight: 750;
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+/* Cards */
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #FFFCF7;
+    border: 1px solid #E9E0D5 !important;
+    border-radius: 18px !important;
+    padding: 8px;
+}
+
+[data-testid="stImage"] img {
+    border-radius: 13px;
+    object-fit: contain;
+}
+
+/* Buttons */
 
 .stButton > button {
-    background-color: #B99B7B;
-    color: #252B35;
+    background: #788579;
+    color: white;
     border: none;
-    border-radius: 10px;
-    font-weight: 600;
-    width: 100%;
+    border-radius: 12px;
+    min-height: 45px;
+    font-weight: 650;
+    transition: all 0.2s ease;
 }
 
 .stButton > button:hover {
-    background-color: #D9B7A5;
-    color: #252B35;
+    background: #657567;
+    color: white;
+    border: none;
+    transform: translateY(-2px);
 }
 
+/* File uploader */
+
 [data-testid="stFileUploader"] {
-    background-color: #F5F0E8;
-    border-radius: 12px;
-    padding: 12px;
+    background: #FFFCF7;
+    border: 1.5px dashed #B9AA98;
+    border-radius: 16px;
+    padding: 16px;
+}
+
+[data-testid="stFileUploader"] section {
+    background: transparent;
+}
+
+/* Select boxes */
+
+[data-baseweb="select"] > div {
+    background: #FFFCF7;
+    border-color: #DED4C8;
+    border-radius: 11px;
+}
+
+/* Radio buttons */
+
+[data-testid="stRadio"] label {
+    color: #343B46 !important;
+}
+
+/* Metrics */
+
+[data-testid="stMetric"] {
+    background: #E9EFE7;
+    padding: 15px;
+    border-radius: 14px;
+    border: 1px solid #DCE5D9;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #667568 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #526B59 !important;
+    font-weight: 750;
+}
+
+/* Alerts */
+
+[data-testid="stAlert"] {
+    border-radius: 13px;
+}
+
+/* Dividers */
+
+hr {
+    border-color: #E6DCCE;
+}
+
+/* Code / HEX color */
+
+.stCode {
+    border-radius: 9px;
+}
+
+/* Hide Streamlit footer */
+
+footer {
+    visibility: hidden;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .block-container {
+        padding-top: 1.2rem;
+    }
+
+    .hero {
+        padding: 1.5rem;
+    }
+
+    .hero-title {
+        font-size: 1.8rem;
+    }
+
+    h1 {
+        font-size: 2rem !important;
+    }
 }
 
 </style>
 """, unsafe_allow_html=True)
 
-print("STEP 8: Rendering sidebar navigation...", flush=True)
+
+# ==========================================
+# 7. REUSABLE DESIGN ELEMENTS
+# ==========================================
+
+def page_hero(label, title, description):
+
+    st.markdown(f"""
+    <div class="hero">
+        <div class="hero-label">{label}</div>
+        <div class="hero-title">{title}</div>
+        <div class="hero-description">{description}</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def section_title(title):
+
+    st.markdown(
+        f'<div class="section-heading">{title}</div>',
+        unsafe_allow_html=True
+    )
+
+
 # ==========================================
 # 8. SIDEBAR NAVIGATION
 # ==========================================
 
-st.sidebar.title("👗 Closet Genius")
-st.sidebar.caption("Your Personal Outfit Assistant")
+with st.sidebar:
 
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "My Wardrobe",
-        "Create an Outfit",
-        "Your Recommendations"
-    ]
-)
+    st.markdown(
+        "<div style='font-size:42px;'>👗</div>",
+        unsafe_allow_html=True
+    )
+
+    st.title("Closet Genius")
+
+    st.caption("YOUR PERSONAL STYLE ASSISTANT")
+
+    st.markdown("---")
+
+    page = st.radio(
+        "EXPLORE",
+        [
+            "My Wardrobe",
+            "Create an Outfit",
+            "Your Recommendations"
+        ],
+        label_visibility="visible"
+    )
+
+    st.markdown("---")
+
+    st.caption("Your wardrobe. Your style. Your choice.")
+
 
 # ==========================================
 # 9. MY WARDROBE PAGE
@@ -179,55 +391,83 @@ page = st.sidebar.radio(
 
 if page == "My Wardrobe":
 
-    st.title("My Wardrobe")
-    st.write("All your clothing items in one place.")
+    page_hero(
+        "YOUR PERSONAL COLLECTION",
+        "My Wardrobe",
+        "All your favorite clothing pieces, beautifully organized in one place."
+    )
 
-    st.subheader("Add a New Clothing Item")
+    section_title("Add a New Clothing Item")
 
     uploaded_image = st.file_uploader(
         "Upload a clothing item image",
-        type=["jpg", "jpeg", "png"]
+        type=["jpg", "jpeg", "png"],
+        help="Upload an individual clothing item with its background removed."
     )
 
     if uploaded_image is not None:
 
-        st.image(
-            uploaded_image,
-            caption="Uploaded Clothing Item",
-            width=220
-        )
+        with st.container(border=True):
 
-        if st.button("Add to My Wardrobe"):
+            col1, col2 = st.columns([1, 2])
 
-            try:
+            with col1:
+                st.image(
+                    uploaded_image,
+                    caption="Your clothing item",
+                    width="stretch"
+                )
 
-                with st.spinner("Processing your clothing item..."):
+            with col2:
 
-                    add_wardrobe_item(uploaded_image, model)
+                st.markdown("### Ready to add?")
 
-                st.success("Item added successfully!")
+                st.write(
+                    "Your AI stylist will identify the clothing category "
+                    "and dominant color."
+                )
 
-                st.rerun()
+                if st.button(
+                    "Add to My Wardrobe",
+                    use_container_width=True
+                ):
 
-            except Exception as error:
+                    try:
 
-                st.error(f"Could not add item: {error}")
+                        with st.spinner("Analyzing your clothing item..."):
 
-    st.divider()
+                            add_wardrobe_item(uploaded_image, model)
 
-    st.subheader("Your Clothing Items")
+                        st.success("Your item has been added successfully!")
+
+                        st.rerun()
+
+                    except Exception as error:
+
+                        st.error(f"Could not add item: {error}")
+
+    st.markdown("---")
 
     wardrobe_items = load_wardrobe()
 
+    section_title("Your Clothing Collection")
+
     if not wardrobe_items:
 
-        st.info(
-            "Your wardrobe is empty. Add your first clothing item."
-        )
+        with st.container(border=True):
+
+            st.markdown(
+                "<div style='text-align:center; padding:25px;'>"
+                "<div style='font-size:48px;'>🧥</div>"
+                "<h3>Your wardrobe is waiting!</h3>"
+                "<p>Add your first clothing item to get started.</p>"
+                "</div>",
+                unsafe_allow_html=True
+            )
 
     else:
 
-        st.write(f"Total Items: {len(wardrobe_items)}")
+        st.caption(f"{len(wardrobe_items)} clothing items in your wardrobe")
 
         cols = st.columns(4)
 
@@ -250,15 +490,14 @@ if page == "My Wardrobe":
 
                         st.warning("Image not found")
 
-                    st.markdown(f"**{item['category']}**")
+                    st.markdown(f"### {item['category']}")
 
                     st.caption(f"Item ID: {item['id']}")
 
-                    st.write(
-                        f"Color: {item['dominant_color']}"
-                    )
+                    st.write(f"**{item['dominant_color']}**")
 
                     st.code(item["color_hex"])
+
 
 # ==========================================
 # 10. CREATE AN OUTFIT PAGE
@@ -266,19 +505,21 @@ if page == "My Wardrobe":
 
 elif page == "Create an Outfit":
 
-    st.title("Create an Outfit")
-
-    st.write("Choose one item and select your occasion.")
+    page_hero(
+        "STYLE SOMETHING BEAUTIFUL",
+        "Create an Outfit",
+        "Choose one piece from your wardrobe and let your AI stylist find the perfect combination."
+    )
 
     wardrobe_items = load_wardrobe()
 
     if not wardrobe_items:
 
-        st.warning(
-            "Your wardrobe is empty. Add items first."
-        )
+        st.warning("Your wardrobe is empty. Add clothing items first.")
 
     else:
+
+        section_title("01 — Choose Your Clothing Item")
 
         item_options = {
             f"{item['category']} - {item['dominant_color']} (ID: {item['id']})": item["id"]
@@ -297,41 +538,65 @@ elif page == "Create an Outfit":
             if item["id"] == selected_item_id
         )
 
-        st.image(
-            selected_item["image_path"],
-            width=220
-        )
+        with st.container(border=True):
 
-        st.markdown(
-            f"**Selected Category:** {selected_item['category']}"
-        )
+            col1, col2 = st.columns([1, 2])
 
-        st.markdown(
-            f"**Dominant Color:** {selected_item['dominant_color']}"
-        )
+            with col1:
+
+                if os.path.exists(selected_item["image_path"]):
+
+                    st.image(
+                        selected_item["image_path"],
+                        width="stretch"
+                    )
+
+            with col2:
+
+                st.markdown("### Your selected piece")
+
+                st.markdown(f"**Category:** {selected_item['category']}")
+
+                st.markdown(
+                    f"**Dominant Color:** {selected_item['dominant_color']}"
+                )
+
+                st.markdown(f"**Color Code:** `{selected_item['color_hex']}`")
+
+        st.markdown("")
+
+        section_title("02 — Choose Your Occasion")
 
         selected_occasion = st.selectbox(
-            "Select the occasion",
+            "Where are you going?",
             options=OCCASIONS
         )
 
-        if st.button("Get Recommendations"):
+        st.markdown("")
 
-            recommendations = get_top_recommendations(
-                wardrobe_items,
-                selected_item,
-                selected_occasion
-            )
+        if st.button(
+            "Create My Outfits",
+            use_container_width=True
+        ):
 
-            st.session_state["recommendations"] = recommendations
+            with st.spinner("Your AI stylist is creating outfit combinations..."):
 
-            st.session_state["selected_item_id"] = selected_item_id
+                recommendations = get_top_recommendations(
+                    wardrobe_items,
+                    selected_item,
+                    selected_occasion
+                )
 
-            st.session_state["selected_occasion"] = selected_occasion
+                st.session_state["recommendations"] = recommendations
 
-            st.success(
-                "Your outfit recommendations are ready!"
-            )
+                st.session_state["selected_item_id"] = selected_item_id
+
+                st.session_state["selected_occasion"] = selected_occasion
+
+            st.success("Your outfit recommendations are ready!")
+
+            st.info("Open Your Recommendations to see your outfits.")
+
 
 # ==========================================
 # 11. YOUR RECOMMENDATIONS PAGE
@@ -339,17 +604,17 @@ elif page == "Create an Outfit":
 
 elif page == "Your Recommendations":
 
-    st.title("Your Recommendations")
-
-    st.write(
-        "Here are your personalized outfit combinations."
+    page_hero(
+        "MADE FOR YOUR STYLE",
+        "Your Recommendations",
+        "Three outfit combinations selected from your own wardrobe."
     )
 
     if "recommendations" not in st.session_state:
 
         st.info(
-            "No recommendations yet. "
-            "Go to Create an Outfit to get started."
+            "Your recommendations will appear here. "
+            "Start by creating an outfit."
         )
 
     else:
@@ -370,8 +635,10 @@ elif page == "Your Recommendations":
 
         else:
 
-            st.markdown(
-                f"**Number of Recommendations:** {len(recommendations)}"
+            section_title("Your Outfit Combinations")
+
+            st.caption(
+                f"{len(recommendations)} personalized outfit recommendations"
             )
 
             for index, recommendation in enumerate(
@@ -379,50 +646,60 @@ elif page == "Your Recommendations":
                 start=1
             ):
 
-                st.markdown("---")
-
-                st.subheader(
-                    f"Outfit Recommendation {index}"
-                )
-
                 score = recommendation["final_score"] * 100
 
-                st.metric(
-                    label="Final Score",
-                    value=f"{score:.2f}%"
-                )
+                st.markdown("")
 
-                outfit_items = recommendation["items"]
+                with st.container(border=True):
 
-                columns = st.columns(len(outfit_items))
+                    header_col, score_col = st.columns([3, 1])
 
-                for col, item in zip(columns, outfit_items):
-
-                    with col:
-
-                        image_path = item["image_path"]
-
-                        if os.path.exists(image_path):
-
-                            st.image(
-                                image_path,
-                                width="stretch"
-                            )
-
-                        else:
-
-                            st.warning("Image not found")
+                    with header_col:
 
                         st.markdown(
-                            f"**{item['category']}**"
+                            f"### Look {index:02d}"
                         )
 
                         st.caption(
-                            item["dominant_color"]
+                            "PERSONALIZED OUTFIT COMBINATION"
                         )
 
-                        st.code(
-                            item["color_hex"]
+                    with score_col:
+
+                        st.metric(
+                            label="Style Match",
+                            value=f"{score:.2f}%"
                         )
 
-                st.write("")
+                    outfit_items = recommendation["items"]
+
+                    columns = st.columns(len(outfit_items))
+
+                    for col, item in zip(columns, outfit_items):
+
+                        with col:
+
+                            image_path = item["image_path"]
+
+                            if os.path.exists(image_path):
+
+                                st.image(
+                                    image_path,
+                                    width="stretch"
+                                )
+
+                            else:
+
+                                st.warning("Image not found")
+
+                            st.markdown(
+                                f"**{item['category']}**"
+                            )
+
+                            st.caption(
+                                item["dominant_color"]
+                            )
+
+                            st.code(
+                                item["color_hex"]
+                            )
