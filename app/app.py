@@ -89,7 +89,17 @@ except Exception as error:
 # 5. INITIALIZE DATABASE
 # ==========================================
 
+# ==========================================
+# 5. INITIALIZE DATABASE
+# ==========================================
+
+print("STEP 5: Initializing database...", flush=True)
+
 initialize_db()
+
+print("STEP 6: Database initialized successfully!", flush=True)
+
+print("STEP 7: Starting Streamlit interface...", flush=True)
 
 # ==========================================
 # 6. LOAD WARDROBE DATA
@@ -146,6 +156,7 @@ p, label {
 </style>
 """, unsafe_allow_html=True)
 
+print("STEP 8: Rendering sidebar navigation...", flush=True)
 # ==========================================
 # 8. SIDEBAR NAVIGATION
 # ==========================================
