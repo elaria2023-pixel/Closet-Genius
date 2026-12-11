@@ -23,15 +23,15 @@ st.set_page_config(
 # =========================================================
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
-
 ASSETS_DIR = os.path.join(APP_DIR, "assets")
+
 LOGO_PATH = os.path.join(ASSETS_DIR, "closet_genius_logo_concept.png")
 HERO_IMAGE_PATH = os.path.join(ASSETS_DIR, "closet_genius_hero_photo_concept.jpg")
 
 MODEL_REPO_ID = "Elaria-Shenoda18/closet-genius-model"
 MODEL_FILENAME = "closet_genius_model.keras"
 
-# Make the app folder available for local project imports.
+# Allow imports from the app directory.
 if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
@@ -49,22 +49,23 @@ from wardrobe import add_wardrobe_item
 # 4. LOAD THE TRAINED MODEL
 # =========================================================
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def load_trained_model():
-    """Download the trained model from Hugging Face and cache it."""
+    """Download the already-trained model and cache it for app sessions."""
     model_path = hf_hub_download(
         repo_id=MODEL_REPO_ID,
         filename=MODEL_FILENAME,
         repo_type="model",
     )
-    return tf.keras.models.load_model(model_path)
+    # compile=False is sufficient because the app only performs prediction.
+    return tf.keras.models.load_model(model_path, compile=False)
 
 
 try:
     with st.spinner("Preparing your personal AI stylist..."):
         model = load_trained_model()
 except Exception as error:
-    st.error("Unable to load the Closet Genius AI model.")
+    st.error("Closet Genius could not load its trained AI model.")
     st.exception(error)
     st.stop()
 
@@ -76,102 +77,187 @@ except Exception as error:
 try:
     initialize_db()
 except Exception as error:
-    st.error("Unable to initialize the wardrobe database.")
+    st.error("Closet Genius could not initialize the wardrobe database.")
     st.exception(error)
     st.stop()
 
 
 def load_wardrobe():
-    """Return all saved wardrobe items as dictionaries."""
+    """Read all wardrobe records from the existing database."""
     return get_all_items_as_dicts()
 
 
 # =========================================================
-# 6. CUSTOM CSS
+# 6. DESIGN SYSTEM — COLORS, TYPOGRAPHY, AND COMPONENTS
 # =========================================================
 
 st.markdown(
     """
     <style>
-    .stApp {
-        background-color: #F8F3EA;
-        color: #343B46;
-        font-family: 'Segoe UI', sans-serif;
+    /*
+      Typography:
+      DM Sans is used for readable interface text.
+      Playfair Display gives page titles an editorial fashion-magazine feel.
+      System fallbacks keep the interface readable if Google Fonts are unavailable.
+    */
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+    :root {
+        --cg-cream: #F8F5EF;
+        --cg-paper: #FFFEFB;
+        --cg-sidebar: #F0EAE0;
+        --cg-ink: #303832;
+        --cg-muted: #777B73;
+        --cg-sage: #7D8D7B;
+        --cg-sage-dark: #657663;
+        --cg-sage-pale: #E9EFE7;
+        --cg-border: #E7DED2;
+        --cg-tan: #B99B7B;
+        --cg-rose: #D9B7A5;
     }
 
+    html, body, [class*="css"], [data-testid="stAppViewContainer"] {
+        font-family: 'DM Sans', 'Aptos', 'Segoe UI', sans-serif !important;
+    }
+
+    .stApp,
     [data-testid="stAppViewContainer"],
     [data-testid="stMain"] {
-        background-color: #F8F3EA;
+        background: var(--cg-cream);
+        color: var(--cg-ink);
     }
 
     [data-testid="stHeader"] {
-        background: rgba(248, 243, 234, 0.95);
+        background: rgba(248, 245, 239, 0.94);
     }
 
     .block-container {
-        max-width: 1250px;
-        padding-top: 2.2rem;
+        max-width: 1280px;
+        padding-top: 2.1rem;
         padding-bottom: 4rem;
     }
 
+    /* Main headings use a softer editorial serif font. */
+    h1, h2, h3,
+    [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stMarkdownContainer"] h3 {
+        font-family: 'Playfair Display', Georgia, serif !important;
+        color: var(--cg-ink) !important;
+        letter-spacing: -0.35px;
+        line-height: 1.2;
+    }
+
+    h1 {
+        font-size: clamp(2.15rem, 4vw, 3.15rem) !important;
+        font-weight: 600 !important;
+    }
+
+    h2 {
+        font-size: clamp(1.65rem, 3vw, 2.15rem) !important;
+        font-weight: 600 !important;
+    }
+
+    h3 {
+        font-size: 1.28rem !important;
+        font-weight: 600 !important;
+    }
+
+    p, li, label, input, textarea, button,
+    [data-testid="stCaptionContainer"],
+    [data-testid="stWidgetLabel"] {
+        font-family: 'DM Sans', 'Aptos', 'Segoe UI', sans-serif !important;
+    }
+
+    p, li {
+        color: #626A62;
+        line-height: 1.7;
+        font-size: 0.98rem;
+    }
+
+    [data-testid="stCaptionContainer"] p {
+        color: var(--cg-muted);
+        font-size: 0.83rem;
+        letter-spacing: 0.015em;
+    }
+
+    /* Sidebar */
     [data-testid="stSidebar"] {
-        background-color: #F0E8DC;
-        border-right: 1px solid #E6DCCE;
+        background: var(--cg-sidebar);
+        border-right: 1px solid var(--cg-border);
     }
 
     [data-testid="stSidebar"] > div:first-child {
-        padding-top: 1.8rem;
+        padding-top: 1.5rem;
     }
 
-    [data-testid="stSidebar"] h1,
+    [data-testid="stSidebar"] p,
     [data-testid="stSidebar"] label {
-        color: #343B46 !important;
+        color: var(--cg-ink) !important;
+        font-weight: 500;
     }
 
-    h1, h2, h3 {
-        color: #343B46 !important;
-        letter-spacing: -0.4px;
+    [data-testid="stSidebar"] [data-testid="stRadio"] label {
+        padding-top: 0.28rem;
+        padding-bottom: 0.28rem;
     }
 
-    p, label, li {
-        color: #666B68;
-    }
-
+    /* Buttons */
     .stButton > button {
-        background-color: #788579;
-        color: white;
-        border: none;
+        min-height: 47px;
+        border: 1px solid var(--cg-sage);
         border-radius: 12px;
-        min-height: 45px;
-        font-weight: 650;
-        transition: all 0.2s ease;
+        background: var(--cg-sage);
+        color: #FFFFFF;
+        font-family: 'DM Sans', sans-serif !important;
+        font-size: 0.96rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        transition: background 0.18s ease, transform 0.18s ease;
     }
 
     .stButton > button:hover {
-        background-color: #657567;
-        color: white;
-        border: none;
+        background: var(--cg-sage-dark);
+        border-color: var(--cg-sage-dark);
+        color: #FFFFFF;
         transform: translateY(-1px);
     }
 
+    .stButton > button:focus {
+        box-shadow: 0 0 0 0.18rem rgba(125, 141, 123, 0.22);
+    }
+
+    /* Inputs and dropdowns */
+    [data-baseweb="select"] > div,
+    [data-baseweb="input"] > div,
+    [data-baseweb="textarea"] > div {
+        background: var(--cg-paper);
+        border-color: #DCD2C5;
+        border-radius: 11px;
+    }
+
+    [data-baseweb="select"] * ,
+    [data-baseweb="input"] input {
+        font-family: 'DM Sans', sans-serif !important;
+    }
+
     [data-testid="stFileUploader"] {
-        background-color: #FFFCF7;
-        border: 1.5px dashed #B9AA98;
+        background: var(--cg-paper);
+        border: 1.5px dashed #BDAE9C;
         border-radius: 16px;
         padding: 14px;
     }
 
-    [data-baseweb="select"] > div {
-        background-color: #FFFCF7;
-        border-color: #DED4C8;
-        border-radius: 11px;
+    [data-testid="stFileUploader"] * {
+        font-family: 'DM Sans', sans-serif !important;
     }
 
+    /* Cards and containers */
     [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #FFFCF7;
-        border: 1px solid #E9E0D5 !important;
+        background: var(--cg-paper);
+        border: 1px solid var(--cg-border) !important;
         border-radius: 18px !important;
-        padding: 8px;
+        padding: 10px;
     }
 
     [data-testid="stImage"] img {
@@ -179,20 +265,24 @@ st.markdown(
         object-fit: contain;
     }
 
+    /* Metrics */
     [data-testid="stMetric"] {
-        background-color: #E9EFE7;
-        padding: 14px;
-        border-radius: 14px;
+        background: var(--cg-sage-pale);
+        padding: 14px 16px;
         border: 1px solid #DCE5D9;
+        border-radius: 14px;
     }
 
     [data-testid="stMetricLabel"] {
         color: #667568 !important;
+        font-family: 'DM Sans', sans-serif !important;
+        font-weight: 600;
     }
 
     [data-testid="stMetricValue"] {
         color: #526B59 !important;
-        font-weight: 750;
+        font-family: 'DM Sans', sans-serif !important;
+        font-weight: 700;
     }
 
     [data-testid="stAlert"] {
@@ -200,7 +290,7 @@ st.markdown(
     }
 
     hr {
-        border-color: #E6DCCE;
+        border-color: var(--cg-border);
     }
 
     footer {
@@ -210,6 +300,12 @@ st.markdown(
     @media (max-width: 768px) {
         .block-container {
             padding-top: 1rem;
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        h1 {
+            font-size: 2.1rem !important;
         }
     }
     </style>
@@ -219,21 +315,23 @@ st.markdown(
 
 
 # =========================================================
-# 7. REUSABLE PAGE ELEMENTS
+# 7. REUSABLE DISPLAY FUNCTIONS
 # =========================================================
 
 def page_hero(label, title, description):
     """
-    Display the page introduction using native Streamlit elements.
-    No HTML or code snippets are rendered in the hero section.
+    Render the page introduction using native Streamlit widgets.
+    This avoids accidentally displaying raw HTML/CSS as visible page text.
     """
-    text_col, image_col = st.columns([1.5, 1], vertical_alignment="center")
+    text_col, image_col = st.columns(
+        [1.45, 1],
+        vertical_alignment="center",
+    )
 
     with text_col:
-        with st.container(border=True):
-            st.caption(label.upper())
-            st.title(title)
-            st.write(description)
+        st.caption(label.upper())
+        st.title(title)
+        st.write(description)
 
     with image_col:
         if os.path.isfile(HERO_IMAGE_PATH):
@@ -245,7 +343,7 @@ def section_title(title):
 
 
 def show_item_image(image_path, caption=None):
-    """Display an item image if its saved file is available."""
+    """Display a saved wardrobe image, with a clear message if it is missing."""
     if image_path and os.path.isfile(image_path):
         st.image(
             image_path,
@@ -253,11 +351,11 @@ def show_item_image(image_path, caption=None):
             use_container_width=True,
         )
     else:
-        st.warning("The image file for this item could not be found.")
+        st.warning("The image file for this clothing item could not be found.")
 
 
 def show_color_details(item):
-    """Show the detected color without rendering it as a code block."""
+    """Display the color name and HEX value as normal text, not code."""
     st.write(f"**Dominant color:** {item.get('dominant_color', 'Unknown')}")
     st.write(f"**Color HEX:** {item.get('color_hex', 'N/A')}")
 
@@ -296,7 +394,7 @@ with st.sidebar:
 if page == "My Wardrobe":
 
     page_hero(
-        "YOUR PERSONAL COLLECTION",
+        "Your personal collection",
         "My Wardrobe",
         "All your favorite clothing pieces, beautifully organized in one place.",
     )
@@ -324,8 +422,8 @@ if page == "My Wardrobe":
             with details_col:
                 st.markdown("### Ready to add?")
                 st.write(
-                    "Your AI stylist will identify the clothing "
-                    "category and dominant color."
+                    "Your AI stylist will identify the clothing category "
+                    "and dominant color."
                 )
 
                 if st.button(
@@ -377,7 +475,7 @@ if page == "My Wardrobe":
 elif page == "Create an Outfit":
 
     page_hero(
-        "STYLE SOMETHING BEAUTIFUL",
+        "Style something beautiful",
         "Create an Outfit",
         "Choose one piece from your wardrobe and let your AI stylist find the perfect combination.",
     )
@@ -394,10 +492,10 @@ elif page == "Create an Outfit":
     else:
         section_title("01 — Choose Your Clothing Item")
 
-        # Include the ID in the label so items with identical names remain distinct.
+        # Include the database ID so duplicate category/color items stay distinct.
         item_options = {
             (
-                f"{item.get('category', 'Unknown')} - "
+                f"{item.get('category', 'Unknown')} — "
                 f"{item.get('dominant_color', 'Unknown')} "
                 f"(ID: {item.get('id')})"
             ): item.get("id")
@@ -429,7 +527,6 @@ elif page == "Create an Outfit":
                 st.write(f"**Category:** {selected_item.get('category', 'Unknown')}")
                 show_color_details(selected_item)
 
-        st.markdown("")
         section_title("02 — Choose Your Occasion")
 
         selected_occasion = st.selectbox(
@@ -478,7 +575,7 @@ elif page == "Create an Outfit":
 elif page == "Your Recommendations":
 
     page_hero(
-        "MADE FOR YOUR STYLE",
+        "Made for your style",
         "Your Recommendations",
         "Your best outfit combinations, selected from your own wardrobe.",
     )
@@ -544,4 +641,6 @@ elif page == "Your Recommendations":
                                     f"Color HEX: {item.get('color_hex', 'N/A')}"
                                 )
                     else:
-                        st.warning("No clothing items were returned for this look.")
+                        st.warning(
+                            "No clothing items were returned for this look."
+                        )
