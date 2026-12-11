@@ -6,21 +6,12 @@ import tensorflow as tf
 from huggingface_hub import hf_hub_download
 
 
-# =========================================================
-# 1. PAGE CONFIGURATION
-# =========================================================
-
 st.set_page_config(
     page_title="Closet Genius | Your Personal Stylist",
     page_icon="👗",
     layout="wide",
     initial_sidebar_state="expanded",
 )
-
-
-# =========================================================
-# 2. PROJECT PATHS AND MODEL SETTINGS
-# =========================================================
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSETS_DIR = os.path.join(APP_DIR, "assets")
@@ -31,33 +22,21 @@ HERO_IMAGE_PATH = os.path.join(ASSETS_DIR, "closet_genius_hero_photo_concept.jpg
 MODEL_REPO_ID = "Elaria-Shenoda18/closet-genius-model"
 MODEL_FILENAME = "closet_genius_model.keras"
 
-# Allow imports from the app directory.
 if APP_DIR not in sys.path:
     sys.path.insert(0, APP_DIR)
 
-
-# =========================================================
-# 3. PROJECT IMPORTS
-# =========================================================
-
 from database.db import initialize_db, get_all_items_as_dicts
 from model.recommendations import OCCASIONS, get_top_recommendations
-from wardrobe import add_wardrobe_item
+from wardrobe import add_wardrobe_item, delete_wardrobe_item
 
-
-# =========================================================
-# 4. LOAD THE TRAINED MODEL
-# =========================================================
 
 @st.cache_resource(show_spinner=False)
 def load_trained_model():
-    """Download the already-trained model and cache it for app sessions."""
     model_path = hf_hub_download(
         repo_id=MODEL_REPO_ID,
         filename=MODEL_FILENAME,
         repo_type="model",
     )
-    # compile=False is sufficient because the app only performs prediction.
     return tf.keras.models.load_model(model_path, compile=False)
 
 
@@ -70,10 +49,6 @@ except Exception as error:
     st.stop()
 
 
-# =========================================================
-# 5. INITIALIZE THE DATABASE
-# =========================================================
-
 try:
     initialize_db()
 except Exception as error:
@@ -83,23 +58,16 @@ except Exception as error:
 
 
 def load_wardrobe():
-    """Read all wardrobe records from the existing database."""
     return get_all_items_as_dicts()
 
 
-# =========================================================
-# 6. DESIGN SYSTEM — COLORS, TYPOGRAPHY, AND COMPONENTS
-# =========================================================
+# ---------------------------------------------------------
+# DESIGN SYSTEM
+# ---------------------------------------------------------
 
 st.markdown(
     """
     <style>
-    /*
-      Typography:
-      DM Sans is used for readable interface text.
-      Playfair Display gives page titles an editorial fashion-magazine feel.
-      System fallbacks keep the interface readable if Google Fonts are unavailable.
-    */
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
 
     :root {
@@ -112,24 +80,18 @@ st.markdown(
         --cg-sage-dark: #657663;
         --cg-sage-pale: #E9EFE7;
         --cg-border: #E7DED2;
-        --cg-tan: #B99B7B;
-        --cg-rose: #D9B7A5;
     }
 
     html, body, [class*="css"], [data-testid="stAppViewContainer"] {
         font-family: 'DM Sans', 'Aptos', 'Segoe UI', sans-serif !important;
     }
 
-    .stApp,
-    [data-testid="stAppViewContainer"],
-    [data-testid="stMain"] {
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
         background: var(--cg-cream);
         color: var(--cg-ink);
     }
 
-    [data-testid="stHeader"] {
-        background: rgba(248, 245, 239, 0.94);
-    }
+    [data-testid="stHeader"] { background: rgba(248,245,239,.94); }
 
     .block-container {
         max-width: 1280px;
@@ -144,39 +106,26 @@ st.markdown(
         border-radius: 999px;
         background: #F2E3D9;
         color: #A66F59;
-        font-family: 'DM Sans', sans-serif;
-        font-size: 0.78rem;
+        font-size: .78rem;
         font-weight: 700;
-        letter-spacing: 0.13em;
+        letter-spacing: .13em;
         line-height: 1.5;
         text-transform: uppercase;
     }
 
-    /* Main headings use a softer editorial serif font. */
     h1, h2, h3,
     [data-testid="stMarkdownContainer"] h1,
     [data-testid="stMarkdownContainer"] h2,
     [data-testid="stMarkdownContainer"] h3 {
         font-family: 'Playfair Display', Georgia, serif !important;
         color: var(--cg-ink) !important;
-        letter-spacing: -0.35px;
+        letter-spacing: -.35px;
         line-height: 1.2;
     }
 
-    h1 {
-        font-size: clamp(2.15rem, 4vw, 3.15rem) !important;
-        font-weight: 600 !important;
-    }
-
-    h2 {
-        font-size: clamp(1.65rem, 3vw, 2.15rem) !important;
-        font-weight: 600 !important;
-    }
-
-    h3 {
-        font-size: 1.28rem !important;
-        font-weight: 600 !important;
-    }
+    h1 { font-size: clamp(2.15rem, 4vw, 3.15rem) !important; font-weight: 600 !important; }
+    h2 { font-size: clamp(1.65rem, 3vw, 2.15rem) !important; font-weight: 600 !important; }
+    h3 { font-size: 1.28rem !important; font-weight: 600 !important; }
 
     p, li, label, input, textarea, button,
     [data-testid="stCaptionContainer"],
@@ -184,30 +133,16 @@ st.markdown(
         font-family: 'DM Sans', 'Aptos', 'Segoe UI', sans-serif !important;
     }
 
-    p, li {
-        color: #626A62;
-        line-height: 1.7;
-        font-size: 0.98rem;
-    }
+    p, li { color: #626A62; line-height: 1.7; font-size: .98rem; }
+    [data-testid="stCaptionContainer"] p { color: var(--cg-muted); font-size: .83rem; }
 
-    [data-testid="stCaptionContainer"] p {
-        color: var(--cg-muted);
-        font-size: 0.83rem;
-        letter-spacing: 0.015em;
-    }
-
-    /* Sidebar */
     [data-testid="stSidebar"] {
         background: var(--cg-sidebar);
         border-right: 1px solid var(--cg-border);
     }
 
-    [data-testid="stSidebar"] > div:first-child {
-        padding-top: 1.5rem;
-    }
-
-    [data-testid="stSidebar"] p,
-    [data-testid="stSidebar"] label {
+    [data-testid="stSidebar"] > div:first-child { padding-top: 1.5rem; }
+    [data-testid="stSidebar"] p, [data-testid="stSidebar"] label {
         color: var(--cg-ink) !important;
         font-weight: 500;
     }
@@ -219,9 +154,9 @@ st.markdown(
         border-radius: 15px;
         text-align: left;
         padding-left: 18px;
-        font-size: 0.98rem;
+        font-size: .98rem;
         font-weight: 700;
-        box-shadow: 0 3px 10px rgba(76, 87, 73, 0.07);
+        box-shadow: 0 3px 10px rgba(76,87,73,.07);
     }
 
     [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
@@ -238,53 +173,32 @@ st.markdown(
 
     [data-testid="stSidebar"] .stButton > button[kind="primary"] {
         background: linear-gradient(115deg, #829681, #667E69);
-        color: #FFFFFF;
+        color: #FFF;
         border: 1px solid #718771;
-        box-shadow: 0 5px 14px rgba(91, 117, 94, 0.20);
+        box-shadow: 0 5px 14px rgba(91,117,94,.20);
     }
 
-    [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {
-        background: linear-gradient(115deg, #718A72, #5C745F);
-        color: #FFFFFF;
-    }
-
-    /* Buttons */
     .stButton > button {
-        min-height: 47px;
+        min-height: 45px;
         border: 1px solid var(--cg-sage);
         border-radius: 12px;
         background: var(--cg-sage);
-        color: #FFFFFF;
-        font-family: 'DM Sans', sans-serif !important;
-        font-size: 0.96rem;
+        color: #FFF;
+        font-size: .96rem;
         font-weight: 700;
-        letter-spacing: 0.01em;
-        transition: background 0.18s ease, transform 0.18s ease;
     }
 
     .stButton > button:hover {
         background: var(--cg-sage-dark);
         border-color: var(--cg-sage-dark);
-        color: #FFFFFF;
-        transform: translateY(-1px);
+        color: #FFF;
     }
 
-    .stButton > button:focus {
-        box-shadow: 0 0 0 0.18rem rgba(125, 141, 123, 0.22);
-    }
-
-    /* Inputs and dropdowns */
     [data-baseweb="select"] > div,
-    [data-baseweb="input"] > div,
-    [data-baseweb="textarea"] > div {
+    [data-baseweb="input"] > div {
         background: var(--cg-paper);
         border-color: #DCD2C5;
         border-radius: 11px;
-    }
-
-    [data-baseweb="select"] * ,
-    [data-baseweb="input"] input {
-        font-family: 'DM Sans', sans-serif !important;
     }
 
     [data-testid="stFileUploader"] {
@@ -294,11 +208,6 @@ st.markdown(
         padding: 14px;
     }
 
-    [data-testid="stFileUploader"] * {
-        font-family: 'DM Sans', sans-serif !important;
-    }
-
-    /* Cards and containers */
     [data-testid="stVerticalBlockBorderWrapper"] {
         background: var(--cg-paper);
         border: 1px solid var(--cg-border) !important;
@@ -311,7 +220,6 @@ st.markdown(
         object-fit: contain;
     }
 
-    /* Metrics */
     [data-testid="stMetric"] {
         background: var(--cg-sage-pale);
         padding: 14px 16px;
@@ -319,40 +227,15 @@ st.markdown(
         border-radius: 14px;
     }
 
-    [data-testid="stMetricLabel"] {
-        color: #667568 !important;
-        font-family: 'DM Sans', sans-serif !important;
-        font-weight: 600;
-    }
-
-    [data-testid="stMetricValue"] {
-        color: #526B59 !important;
-        font-family: 'DM Sans', sans-serif !important;
-        font-weight: 700;
-    }
-
-    [data-testid="stAlert"] {
-        border-radius: 13px;
-    }
-
-    hr {
-        border-color: var(--cg-border);
-    }
-
-    footer {
-        visibility: hidden;
-    }
+    [data-testid="stMetricLabel"] { color: #667568 !important; }
+    [data-testid="stMetricValue"] { color: #526B59 !important; }
+    [data-testid="stAlert"] { border-radius: 13px; }
+    hr { border-color: var(--cg-border); }
+    footer { visibility: hidden; }
 
     @media (max-width: 768px) {
-        .block-container {
-            padding-top: 1rem;
-            padding-left: 1rem;
-            padding-right: 1rem;
-        }
-
-        h1 {
-            font-size: 2.1rem !important;
-        }
+        .block-container { padding: 1rem 1rem 3rem 1rem; }
+        h1 { font-size: 2.1rem !important; }
     }
     </style>
     """,
@@ -360,19 +243,8 @@ st.markdown(
 )
 
 
-# =========================================================
-# 7. REUSABLE DISPLAY FUNCTIONS
-# =========================================================
-
 def page_hero(label, title, description):
-    """
-    Render the page introduction using native Streamlit widgets.
-    This avoids accidentally displaying raw HTML/CSS as visible page text.
-    """
-    text_col, image_col = st.columns(
-        [1.45, 1],
-        vertical_alignment="center",
-    )
+    text_col, image_col = st.columns([1.45, 1], vertical_alignment="center")
 
     with text_col:
         st.markdown(
@@ -391,27 +263,26 @@ def section_title(title):
     st.subheader(title)
 
 
-def show_item_image(image_path, caption=None):
-    """Display a saved wardrobe image, with a clear message if it is missing."""
+def show_item_image(image_path, caption=None, width=None):
     if image_path and os.path.isfile(image_path):
         st.image(
             image_path,
             caption=caption,
-            use_container_width=True,
+            use_container_width=(width is None),
+            width=width,
         )
     else:
         st.warning("The image file for this clothing item could not be found.")
 
 
 def show_color_details(item):
-    """Display the color name and HEX value as normal text, not code."""
-    st.write(f"**Dominant color:** {item.get('dominant_color', 'Unknown')}")
-    st.write(f"**Color HEX:** {item.get('color_hex', 'N/A')}")
+    st.write(f"**Dominant color:** {item.get('dominant_color') or 'Unknown'}")
+    st.write(f"**Color HEX:** {item.get('color_hex') or 'N/A'}")
 
 
-# =========================================================
-# 8. SIDEBAR NAVIGATION
-# =========================================================
+# ---------------------------------------------------------
+# SIDEBAR NAVIGATION
+# ---------------------------------------------------------
 
 with st.sidebar:
     if os.path.isfile(LOGO_PATH):
@@ -421,37 +292,51 @@ with st.sidebar:
 
     st.caption("YOUR PERSONAL STYLE ASSISTANT")
     st.markdown("---")
-
     st.markdown("**EXPLORE YOUR CLOSET**")
 
     if "main_navigation" not in st.session_state:
         st.session_state["main_navigation"] = "My Wardrobe"
 
     navigation_pages = [
-        ("My Wardrobe", "My Wardrobe"),
-        ("Create an Outfit", "Create an Outfit"),
-        ("Your Recommendations", "Your Recommendations"),
+        "My Wardrobe",
+        "Create an Outfit",
+        "Your Recommendations",
     ]
 
-    for page_name, button_label in navigation_pages:
-        is_active = st.session_state["main_navigation"] == page_name
+    for page_name in navigation_pages:
+        active = st.session_state["main_navigation"] == page_name
         if st.button(
-            button_label,
+            page_name,
             key=f"nav_{page_name.lower().replace(' ', '_')}",
-            type="primary" if is_active else "secondary",
+            type="primary" if active else "secondary",
             use_container_width=True,
         ):
             st.session_state["main_navigation"] = page_name
             st.rerun()
 
     page = st.session_state["main_navigation"]
-
     st.markdown("---")
     st.caption("Your wardrobe. Your style. Your choice.")
 
 
+# ---------------------------------------------------------
+# ONE-TIME STATUS MESSAGES
+# ---------------------------------------------------------
+
+flash_message = st.session_state.pop("cg_flash_message", None)
+flash_type = st.session_state.pop("cg_flash_type", "success")
+
+if flash_message:
+    if flash_type == "error":
+        st.error(flash_message)
+    elif flash_type == "warning":
+        st.warning(flash_message)
+    else:
+        st.success(flash_message)
+
+
 # =========================================================
-# 9. MY WARDROBE PAGE
+# MY WARDROBE
 # =========================================================
 
 if page == "My Wardrobe":
@@ -496,9 +381,15 @@ if page == "My Wardrobe":
                 ):
                     try:
                         with st.spinner("Analyzing your clothing item..."):
-                            add_wardrobe_item(uploaded_image, model)
+                            added_item = add_wardrobe_item(uploaded_image, model)
 
-                        st.success("Your item has been added successfully!")
+                        st.session_state["cg_flash_message"] = (
+                            f"Item added successfully! "
+                            f"Category: {added_item['category']} | "
+                            f"Color: {added_item['dominant_color']} | "
+                            f"Item ID: {added_item['id']}"
+                        )
+                        st.session_state["cg_flash_type"] = "success"
                         st.rerun()
 
                     except Exception as error:
@@ -530,9 +421,35 @@ if page == "My Wardrobe":
                     st.caption(f"Item ID: {item.get('id', 'N/A')}")
                     show_color_details(item)
 
+                    if st.button(
+                        "Delete Item",
+                        key=f"delete_wardrobe_item_{item['id']}",
+                        use_container_width=True,
+                        type="secondary",
+                    ):
+                        try:
+                            deleted = delete_wardrobe_item(item["id"])
+                            if deleted:
+                                st.session_state["cg_flash_message"] = (
+                                    f"Item ID {item['id']} was deleted from your wardrobe."
+                                )
+                                st.session_state["cg_flash_type"] = "success"
+                            else:
+                                st.session_state["cg_flash_message"] = (
+                                    f"Item ID {item['id']} was not found."
+                                )
+                                st.session_state["cg_flash_type"] = "warning"
+
+                            # Clear recommendations that may contain the deleted item.
+                            st.session_state.pop("recommendations", None)
+                            st.rerun()
+
+                        except Exception as error:
+                            st.error(f"Could not delete this item: {error}")
+
 
 # =========================================================
-# 10. CREATE AN OUTFIT PAGE
+# CREATE AN OUTFIT
 # =========================================================
 
 elif page == "Create an Outfit":
@@ -555,40 +472,67 @@ elif page == "Create an Outfit":
     else:
         section_title("01 — Choose Your Clothing Item")
 
-        # Include the database ID so duplicate category/color items stay distinct.
         item_options = {
             (
                 f"{item.get('category', 'Unknown')} — "
-                f"{item.get('dominant_color', 'Unknown')} "
+                f"{item.get('dominant_color') or 'Unknown'} "
                 f"(ID: {item.get('id')})"
             ): item.get("id")
             for item in wardrobe_items
         }
 
-        selected_item_label = st.selectbox(
-            "Select one clothing item",
-            options=list(item_options.keys()),
-            key="selected_wardrobe_item",
+        option_labels = list(item_options.keys())
+
+        # If a previously selected item was deleted, fall back to first item.
+        current_id = st.session_state.get("selected_wardrobe_item_id")
+        valid_ids = set(item_options.values())
+        if current_id not in valid_ids:
+            current_id = wardrobe_items[0]["id"]
+
+        default_index = next(
+            (
+                i for i, label in enumerate(option_labels)
+                if item_options[label] == current_id
+            ),
+            0,
         )
 
+        select_col, preview_col = st.columns([1.35, 1])
+
+        with select_col:
+            selected_item_label = st.selectbox(
+                "Select one clothing item",
+                options=option_labels,
+                index=default_index,
+                key="selected_wardrobe_item",
+            )
+
         selected_item_id = item_options[selected_item_label]
+        st.session_state["selected_wardrobe_item_id"] = selected_item_id
 
         selected_item = next(
-            item
-            for item in wardrobe_items
+            item for item in wardrobe_items
             if item.get("id") == selected_item_id
         )
 
+        with preview_col:
+            image_path = selected_item.get("image_path")
+            if image_path and os.path.isfile(image_path):
+                st.image(
+                    image_path,
+                    caption=(
+                        f"{selected_item.get('category', 'Item')} — "
+                        f"{selected_item.get('dominant_color') or 'Unknown'}"
+                    ),
+                    width=190,
+                )
+            else:
+                st.info("No preview available for this item.")
+
         with st.container(border=True):
-            image_col, info_col = st.columns([1, 2])
-
-            with image_col:
-                show_item_image(selected_item.get("image_path"))
-
-            with info_col:
-                st.markdown("### Your selected piece")
-                st.write(f"**Category:** {selected_item.get('category', 'Unknown')}")
-                show_color_details(selected_item)
+            st.markdown("### Your selected piece")
+            st.write(f"**Category:** {selected_item.get('category', 'Unknown')}")
+            show_color_details(selected_item)
 
         section_title("02 — Choose Your Occasion")
 
@@ -618,8 +562,13 @@ elif page == "Create an Outfit":
                 st.session_state["selected_occasion_result"] = selected_occasion
 
                 if recommendations:
-                    st.success("Your outfit recommendations are ready!")
-                    st.info("Open Your Recommendations to see your outfits.")
+                    st.session_state["cg_flash_message"] = (
+                        f"{len(recommendations)} distinct outfit "
+                        f"recommendation(s) are ready!"
+                    )
+                    st.session_state["cg_flash_type"] = "success"
+                    st.session_state["main_navigation"] = "Your Recommendations"
+                    st.rerun()
                 else:
                     st.warning(
                         "There are not enough items in the required clothing "
@@ -632,7 +581,7 @@ elif page == "Create an Outfit":
 
 
 # =========================================================
-# 11. YOUR RECOMMENDATIONS PAGE
+# YOUR RECOMMENDATIONS
 # =========================================================
 
 elif page == "Your Recommendations":
@@ -667,8 +616,8 @@ elif page == "Your Recommendations":
         else:
             section_title("Your Outfit Combinations")
             st.caption(
-                f"{len(recommendations)} outfit recommendation(s) generated "
-                "from your wardrobe."
+                f"{len(recommendations)} distinct outfit recommendation(s) "
+                "generated from your wardrobe."
             )
 
             for index, recommendation in enumerate(recommendations, start=1):
@@ -698,10 +647,10 @@ elif page == "Your Recommendations":
                                     f"**{item.get('category', 'Unknown')}**"
                                 )
                                 st.caption(
-                                    item.get("dominant_color", "Unknown")
+                                    item.get("dominant_color") or "Unknown"
                                 )
                                 st.write(
-                                    f"Color HEX: {item.get('color_hex', 'N/A')}"
+                                    f"Color HEX: {item.get('color_hex') or 'N/A'}"
                                 )
                     else:
                         st.warning(
