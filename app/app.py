@@ -133,8 +133,23 @@ st.markdown(
 
     .block-container {
         max-width: 1280px;
-        padding-top: 2.1rem;
+        padding-top: 3.6rem;
         padding-bottom: 4rem;
+    }
+
+    .hero-eyebrow {
+        display: inline-block;
+        margin: 0 0 1.05rem 0;
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: #F2E3D9;
+        color: #A66F59;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+        line-height: 1.5;
+        text-transform: uppercase;
     }
 
     /* Main headings use a softer editorial serif font. */
@@ -197,9 +212,40 @@ st.markdown(
         font-weight: 500;
     }
 
-    [data-testid="stSidebar"] [data-testid="stRadio"] label {
-        padding-top: 0.28rem;
-        padding-bottom: 0.28rem;
+    [data-testid="stSidebar"] .stButton > button {
+        width: 100%;
+        min-height: 54px;
+        margin: 5px 0;
+        border-radius: 15px;
+        text-align: left;
+        padding-left: 18px;
+        font-size: 0.98rem;
+        font-weight: 700;
+        box-shadow: 0 3px 10px rgba(76, 87, 73, 0.07);
+    }
+
+    [data-testid="stSidebar"] .stButton > button[kind="secondary"] {
+        background: #FFFCF7;
+        color: #536354;
+        border: 1px solid #DCDCCF;
+    }
+
+    [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
+        background: #E8EFE6;
+        color: #405441;
+        border-color: #A9B9A5;
+    }
+
+    [data-testid="stSidebar"] .stButton > button[kind="primary"] {
+        background: linear-gradient(115deg, #829681, #667E69);
+        color: #FFFFFF;
+        border: 1px solid #718771;
+        box-shadow: 0 5px 14px rgba(91, 117, 94, 0.20);
+    }
+
+    [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover {
+        background: linear-gradient(115deg, #718A72, #5C745F);
+        color: #FFFFFF;
     }
 
     /* Buttons */
@@ -329,7 +375,10 @@ def page_hero(label, title, description):
     )
 
     with text_col:
-        st.caption(label.upper())
+        st.markdown(
+            f'<div class="hero-eyebrow">✦ &nbsp; {label}</div>',
+            unsafe_allow_html=True,
+        )
         st.title(title)
         st.write(description)
 
@@ -373,15 +422,29 @@ with st.sidebar:
     st.caption("YOUR PERSONAL STYLE ASSISTANT")
     st.markdown("---")
 
-    page = st.radio(
-        "EXPLORE",
-        [
-            "My Wardrobe",
-            "Create an Outfit",
-            "Your Recommendations",
-        ],
-        key="main_navigation",
-    )
+    st.markdown("**EXPLORE YOUR CLOSET**")
+
+    if "main_navigation" not in st.session_state:
+        st.session_state["main_navigation"] = "My Wardrobe"
+
+    navigation_pages = [
+        ("My Wardrobe", "My Wardrobe"),
+        ("Create an Outfit", "Create an Outfit"),
+        ("Your Recommendations", "Your Recommendations"),
+    ]
+
+    for page_name, button_label in navigation_pages:
+        is_active = st.session_state["main_navigation"] == page_name
+        if st.button(
+            button_label,
+            key=f"nav_{page_name.lower().replace(' ', '_')}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state["main_navigation"] = page_name
+            st.rerun()
+
+    page = st.session_state["main_navigation"]
 
     st.markdown("---")
     st.caption("Your wardrobe. Your style. Your choice.")
